@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spotgame — Acceso QR</title>
+  <style>
+    :root {
+      --bg:           #050508;
+      --surface:      #0D0D18;
+      --border:       #1A1A2E;
+      --accent:       #7C3AED;
+      --accent-light: #A78BFA;
+      --accent-glow:  rgba(124, 58, 237, 0.35);
+      --success:      #10B981;
+      --success-glow: rgba(16, 185, 129, 0.3);
+      --error:        #EF4444;
+      --warn:         #F59E0B;
+      --text:         #EDEDF5;
+      --muted:        #6B6B85;
+      --font:         -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      --mono:         'Courier New', 'Consolas', 'Monaco', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      background: radial-gradient(ellipse at 50% 35%, #0E0E22 0%, var(--bg) 68%);
+      color: var(--text);
+      font-family: var(--font);
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+    }
+
+    .brand {
+      position: fixed;
+      top: 28px;
+      left: 36px;
+      font-size: 12px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* ── Screens ── */
+    .screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+      text-align: center;
+      padding: 40px;
+      animation: fadeIn 0.4s ease;
+    }
+    .screen.active { display: flex; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 52px;
+      height: 52px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── QR frame with corner brackets ── */
+    .qr-wrap {
+      position: relative;
+      padding: 16px;
+    }
+
+    .qr-img {
+      display: block;
+      width: clamp(220px, 22vw, 300px);
+      height: clamp(220px, 22vw, 300px);
+      border-radius: 6px;
+      image-rendering: pixelated;
+    }
+
+    .corner {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border-color: var(--accent);
+      border-style: solid;
+      border-width: 0;
+      transition: border-color 0.5s, filter 0.5s;
+    }
+    .corner.tl { top: 0; left: 0;    border-top-width: 3px; border-left-width: 3px;   animation: bpulse 2.4s ease-in-out infinite 0s; }
+    .corner.tr { top: 0; right: 0;   border-top-width: 3px; border-right-width: 3px;  animation: bpulse 2.4s ease-in-out infinite 0.6s; }
+    .corner.bl { bottom: 0; left: 0;  border-bottom-width: 3px; border-left-width: 3px;  animation: bpulse 2.4s ease-in-out infinite 1.2s; }
+    .corner.br { bottom: 0; right: 0; border-bottom-width: 3px; border-right-width: 3px; animation: bpulse 2.4s ease-in-out infinite 1.8s; }
+
+    @keyframes bpulse {
+      0%, 100% { opacity: 1;   filter: drop-shadow(0 0 5px var(--accent-glow)); }
+      50%       { opacity: 0.4; filter: drop-shadow(0 0 1px var(--accent-glow)); }
+    }
+
+    /* success state — corners turn green */
+    .qr-wrap.authed .corner {
+      border-color: var(--success);
+      animation: bsuccess 0.5s ease forwards;
+    }
+    @keyframes bsuccess {
+      0%   { filter: drop-shadow(0 0 14px var(--success-glow)); transform: scale(1.12); }
+      100% { filter: drop-shadow(0 0 6px var(--success-glow));  transform: scale(1); }
+    }
+
+    /* ── Typography ── */
+    .title {
+      font-size: clamp(26px, 3.2vw, 50px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .subtitle {
+      font-size: clamp(13px, 1.4vw, 17px);
+      color: var(--muted);
+      max-width: 360px;
+      line-height: 1.65;
+    }
+
+    /* ── Countdown ── */
+    .countdown-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+      margin-bottom: -18px;
+    }
+    .countdown {
+      font-family: var(--mono);
+      font-size: clamp(22px, 2.6vw, 38px);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--text);
+      transition: color 0.6s;
+    }
+    .countdown.warn { color: var(--warn); }
+    .countdown.crit { color: var(--error); }
+
+    /* ── Manual code ── */
+    .code-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+      margin-bottom: -10px;
+    }
+    .code-value {
+      font-family: var(--mono);
+      font-size: clamp(26px, 3.2vw, 46px);
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      color: var(--accent-light);
+      padding-left: 0.3em; /* compensate trailing letter-spacing for optical centering */
+    }
+
+    /* ── Success screen ── */
+    .checkmark {
+      width: 84px;
+      height: 84px;
+      background: rgba(16,185,129,0.12);
+      border: 2px solid var(--success);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      animation: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes pop {
+      from { transform: scale(0); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+    .welcome {
+      font-size: clamp(30px, 4vw, 56px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    /* ── Expired / Error screens ── */
+    .icon-lg { font-size: clamp(40px, 5vw, 60px); opacity: 0.75; }
+
+    .btn {
+      padding: 14px 36px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--font);
+      font-size: clamp(14px, 1.2vw, 16px);
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.01em;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .btn:hover  { background: var(--accent-light); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    /* ── Status indicator ── */
+    .ws-badge {
+      position: fixed;
+      bottom: 22px;
+      right: 28px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+    .ws-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.4s;
+    }
+    .ws-dot.live    { background: var(--success); }
+    .ws-dot.polling { background: var(--warn);    animation: blink 1.2s step-end infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .corner        { animation: none !important; opacity: 1; }
+      .spinner       { animation-duration: 2s; }
+      .ws-dot.polling { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="brand">Spotgame</div>
+
+  <!-- Loading -->
+  <div class="screen active" id="screen-loading">
+    <div class="spinner"></div>
+    <p class="subtitle">Generando código de acceso…</p>
+  </div>
+
+  <!-- Pending: QR visible -->
+  <div class="screen" id="screen-pending">
+    <h1 class="title">Escanea para acceder</h1>
+    <div class="qr-wrap" id="qr-wrap">
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <img class="qr-img" id="qr-img" src="" alt="Código QR de acceso">
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+    </div>
+    <p class="code-label">o ingresa este código desde tu perfil</p>
+    <div class="code-value" id="code-value">········</div>
+    <p class="countdown-label">Expira en</p>
+    <div class="countdown" id="countdown">05:00</div>
+    <p class="subtitle">Abre la cámara de tu teléfono y apunta al código</p>
+  </div>
+
+  <!-- Authenticated -->
+  <div class="screen" id="screen-confirmed">
+    <div class="checkmark">✓</div>
+    <h1 class="welcome">¡Bienvenido<span id="welcome-name"></span>!</h1>
+    <p class="subtitle">Sesión iniciada correctamente</p>
+  </div>
+
+  <!-- Expired -->
+  <div class="screen" id="screen-expired">
+    <div class="icon-lg">⏱</div>
+    <h2 class="title" style="font-size:clamp(20px,2.4vw,34px)">El código expiró</h2>
+    <p class="subtitle">Genera un nuevo código para continuar</p>
+    <button class="btn" onclick="start()">Nuevo código QR</button>
+  </div>
+
+  <!-- Error -->
+  <div class="screen" id="screen-error">
+    <div class="icon-lg">⚠</div>
+    <h2 class="title" style="font-size:clamp(20px,2.4vw,34px)">Error de conexión</h2>
+    <p class="subtitle">No se pudo conectar al servidor</p>
+    <button class="btn" onclick="start()">Reintentar</button>
+  </div>
+
+  <div class="ws-badge">
+    <div class="ws-dot" id="ws-dot"></div>
+    <span id="ws-label">Conectando…</span>
+  </div>
+
+  <script src="/config.js"></script>
+  <script>
+    const API = window.SPOTGAME_API_BASE;
+    let state = 'loading';
+    let codigo = null;
+    let pollInterval = null;
+    let countdownInterval = null;
+    let expiresAt = null;
+
+    function setState(s) {
+      state = s;
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+      const el = document.getElementById('screen-' + s);
+      if (el) el.classList.add('active');
+    }
+
+    function setWsBadge(status, label) {
+      document.getElementById('ws-dot').className = 'ws-dot ' + (status || '');
+      document.getElementById('ws-label').textContent = label || 'Conectando…';
+    }
+
+    async function start() {
+      cleanup();
+      setState('loading');
+      setWsBadge('', 'Conectando…');
+
+      try {
+        const res = await fetch(`${API}/qr-login/generate`, { method: 'POST' });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+
+        codigo = data.codigo;
+        expiresAt = new Date(data.expiraEn);
+        document.getElementById('qr-img').src = data.qrDataUrl;
+        document.getElementById('code-value').textContent = data.codigo;
+        document.getElementById('qr-wrap').classList.remove('authed');
+        document.getElementById('welcome-name').textContent = '';
+
+        setState('pending');
+        setWsBadge('polling', 'Actualizando…');
+        startCountdown();
+        startPolling();
+      } catch {
+        setState('error');
+        setWsBadge('', 'Sin conexión');
+      }
+    }
+
+    function startCountdown() {
+      clearInterval(countdownInterval);
+      const el = document.getElementById('countdown');
+
+      countdownInterval = setInterval(() => {
+        const ms = Math.max(0, expiresAt - Date.now());
+        const m = Math.floor(ms / 60000);
+        const s = Math.floor((ms % 60000) / 1000);
+        el.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        el.className = 'countdown' + (ms < 30000 ? ' crit' : ms < 90000 ? ' warn' : '');
+        if (ms <= 0) {
+          clearInterval(countdownInterval);
+          if (state === 'pending') { cleanup(); setState('expired'); }
+        }
+      }, 500);
+    }
+
+    function startPolling() {
+      clearInterval(pollInterval);
+      pollInterval = setInterval(async () => {
+        if (!codigo || state !== 'pending') return clearInterval(pollInterval);
+        try {
+          const res = await fetch(`${API}/qr-login/status/${codigo}`);
+          const data = await res.json();
+          if (data.estado === 'aprobado' && data.token) {
+            clearInterval(pollInterval);
+            onAuth(data);
+          } else if (data.estado === 'expirado' || data.estado === 'consumido' || !res.ok) {
+            clearInterval(pollInterval);
+            cleanup();
+            setState('expired');
+          }
+        } catch {}
+      }, 2000);
+    }
+
+    function onAuth(data) {
+      cleanup();
+      if (data.token) localStorage.setItem('qr_auth_token', data.token);
+      if (data.usuario) localStorage.setItem('qr_auth_user', JSON.stringify(data.usuario));
+      if (data.usuario?.nombre) {
+        document.getElementById('welcome-name').textContent = ', ' + data.usuario.nombre;
+      }
+      document.getElementById('qr-wrap').classList.add('authed');
+      setTimeout(() => setState('confirmed'), 350);
+    }
+
+    function cleanup() {
+      clearInterval(countdownInterval);
+      clearInterval(pollInterval);
+    }
+
+    start();
+  </script>
+</body>
+</html>

@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Spotgame — Tu cuenta</title>
+  <style>
+    :root {
+      --bg:           #09090F;
+      --surface:      #12121E;
+      --border:       #21213A;
+      --accent:       #7C3AED;
+      --accent-light: #A78BFA;
+      --accent-glow:  rgba(124, 58, 237, 0.22);
+      --success:      #10B981;
+      --error:        #EF4444;
+      --text:         #EDEDF5;
+      --muted:        #64647E;
+      --font:         -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      height: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      display: flex;
+      flex-direction: column;
+      padding:
+        max(env(safe-area-inset-top), 16px)
+        env(safe-area-inset-right, 0)
+        max(env(safe-area-inset-bottom), 16px)
+        env(safe-area-inset-left, 0);
+    }
+
+    /* ── Header ── */
+    .header {
+      padding: 16px 24px 0;
+      display: flex;
+      align-items: center;
+    }
+    .brand-text {
+      font-size: 12px;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* ── Content ── */
+    .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 0 24px 24px;
+      overflow-y: auto;
+    }
+
+    /* ── Screens ── */
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      animation: fadeUp 0.3s ease;
+    }
+    .screen.active { display: flex; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Centered utility layout ── */
+    .centered {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .icon-lg { font-size: 46px; }
+
+    .title-lg {
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .desc {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.65;
+      max-width: 270px;
+    }
+
+    /* ── Auto-confirm screen ── */
+    .confirm-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding-top: 48px;
+    }
+
+    .avatar {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: var(--accent-glow);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--accent-light);
+      flex-shrink: 0;
+    }
+
+    .confirm-name {
+      font-size: 25px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .confirm-sub {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.55;
+      margin-top: 5px;
+    }
+
+    /* ── Form screen ── */
+    .form-header {
+      padding-top: 36px;
+      padding-bottom: 28px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent-light);
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .form-title {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    /* ── Tab switcher ── */
+    .tabs {
+      display: flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+      margin-bottom: 24px;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px 8px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* ── Fields ── */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .field label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    .field input {
+      width: 100%;
+      padding: 14px 15px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .field input::placeholder { color: var(--muted); }
+
+    /* ── Error banner ── */
+    .error-banner {
+      display: none;
+      padding: 12px 14px;
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.28);
+      border-radius: 10px;
+      color: #FCA5A5;
+      font-size: 14px;
+      line-height: 1.4;
+      margin-bottom: 14px;
+    }
+    .error-banner.visible { display: block; }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      width: 100%;
+      padding: 15px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 13px;
+      font-family: var(--font);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: background 0.2s, transform 0.15s;
+      min-height: 50px;
+    }
+    .btn-primary:hover   { background: var(--accent-light); }
+    .btn-primary:active  { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .btn-ghost {
+      width: 100%;
+      padding: 14px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: border-color 0.2s, color 0.2s;
+      min-height: 50px;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--text); }
+
+    /* ── Success screen ── */
+    .success-icon {
+      width: 76px;
+      height: 76px;
+      background: rgba(16,185,129,0.12);
+      border: 2px solid var(--success);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes pop {
+      from { transform: scale(0); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .screen, .success-icon { animation: none; }
+    }
+  </style>
+  <style>
+    .content { max-width: 420px; width: 100%; margin: 0 auto; }
+    .logged-card {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 16px; padding-top: 48px; text-align: center;
+    }
+    .error-banner.success {
+      background: rgba(16,185,129,0.1);
+      border-color: rgba(16,185,129,0.28);
+      color: #6EE7B7;
+    }
+    #tv-code { text-transform: uppercase; font-family: monospace; letter-spacing: 0.15em; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <span class="brand-text">Spotgame</span>
+  </div>
+
+  <div class="content">
+
+    <!-- Form: register / login -->
+    <div class="screen active" id="screen-form">
+      <div class="form-header">
+        <div class="eyebrow">Acceso seguro</div>
+        <h1 class="form-title" id="form-title">Crea tu cuenta</h1>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" id="tab-register" onclick="switchTab('register')">Registrarse</button>
+        <button class="tab"        id="tab-login"    onclick="switchTab('login')">Iniciar sesión</button>
+      </div>
+
+      <div class="error-banner" id="error-banner"></div>
+
+      <div id="fields-register">
+        <div class="field">
+          <label for="r-name">Nombre completo</label>
+          <input type="text"     id="r-name"     placeholder="Luis García"          autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="r-username">Usuario</label>
+          <input type="text"     id="r-username" placeholder="luisga"               autocomplete="username" autocapitalize="none" autocorrect="off">
+        </div>
+        <div class="field">
+          <label for="r-email">Correo</label>
+          <input type="email"    id="r-email"    placeholder="luis@ejemplo.com"     autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="r-password">Contraseña</label>
+          <input type="password" id="r-password" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+        </div>
+      </div>
+
+      <div id="fields-login" style="display:none">
+        <div class="field">
+          <label for="l-username">Usuario o correo</label>
+          <input type="text"     id="l-username" placeholder="luisga"               autocomplete="username" autocapitalize="none" autocorrect="off">
+        </div>
+        <div class="field">
+          <label for="l-password">Contraseña</label>
+          <input type="password" id="l-password" placeholder="Tu contraseña"        autocomplete="current-password">
+        </div>
+      </div>
+
+      <button class="btn-primary" id="btn-submit" onclick="submitForm()">Registrarse</button>
+    </div>
+
+    <!-- Logged in -->
+    <div class="screen" id="screen-logged">
+      <div class="logged-card">
+        <div class="avatar" id="logged-avatar">?</div>
+        <div>
+          <div class="confirm-name" id="logged-name">Tu cuenta</div>
+          <div class="confirm-sub"  id="logged-email"></div>
+        </div>
+        <p class="desc">Tu sesión está activa. Escanea el código QR del televisor con este dispositivo, o escribe aquí el código que muestra la pantalla.</p>
+        <div class="field" style="width:100%; text-align:left;">
+          <label for="tv-code">Código del televisor</label>
+          <input type="text" id="tv-code" placeholder="ABCD1234" maxlength="8"
+                 autocapitalize="characters" autocorrect="off" spellcheck="false">
+        </div>
+        <div class="error-banner" id="tv-banner" style="width:100%"></div>
+        <button class="btn-primary" id="btn-link-tv" onclick="linkTv()">Vincular televisor</button>
+        <button class="btn-ghost" id="btn-logout" onclick="logout()">Cerrar sesión</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="/config.js"></script>
+  <script src="/auth-common.js"></script>
+  <script>
+    const API = window.SPOTGAME_API_BASE;
+    let activeTab = 'register';
+
+    function setState(s) {
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+      document.getElementById('screen-' + s).classList.add('active');
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-banner');
+      el.textContent = msg;
+      el.classList.add('visible');
+    }
+
+    function clearError() {
+      document.getElementById('error-banner').classList.remove('visible');
+    }
+
+    function showLogged(usuario) {
+      document.getElementById('tv-banner').classList.remove('visible', 'success');
+      document.getElementById('logged-avatar').textContent = (usuario.username || '?')[0].toUpperCase();
+      document.getElementById('logged-name').textContent   = '@' + (usuario.username || 'tu cuenta');
+      document.getElementById('logged-email').textContent  = usuario.correo || '';
+      setState('logged');
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      clearError();
+      SpotAuth.switchAuthTab(tab);
+    }
+
+    async function submitForm() {
+      clearError();
+      const btn = document.getElementById('btn-submit');
+      btn.disabled = true;
+      btn.textContent = activeTab === 'register' ? 'Registrando…' : 'Entrando…';
+
+      try {
+        const data = await SpotAuth.authSubmit(activeTab);
+        showLogged(data.usuario);
+      } catch (e) {
+        showError(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = activeTab === 'register' ? 'Registrarse' : 'Iniciar sesión';
+      }
+    }
+
+    async function logout() {
+      const token = localStorage.getItem('qr_auth_token');
+      try {
+        if (token) {
+          await fetch(`${API}/auth/logout`, {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + token },
+          });
+        }
+      } catch { /* la sesión local se limpia igualmente */ }
+      localStorage.removeItem('qr_auth_token');
+      localStorage.removeItem('qr_auth_user');
+      setState('form');
+    }
+
+    function showTvBanner(msg, ok) {
+      const el = document.getElementById('tv-banner');
+      el.textContent = msg;
+      el.classList.toggle('success', !!ok);
+      el.classList.add('visible');
+    }
+
+    async function linkTv() {
+      const input = document.getElementById('tv-code');
+      const btn   = document.getElementById('btn-link-tv');
+      const codigo = input.value.trim().toUpperCase();
+
+      document.getElementById('tv-banner').classList.remove('visible');
+
+      if (!/^[0-9A-F]{8}$/.test(codigo)) {
+        showTvBanner('Código inválido. Son 8 caracteres (letras y números).');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Vinculando…';
+
+      try {
+        const res = await fetch(`${API}/qr-login/approve`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + localStorage.getItem('qr_auth_token'),
+          },
+          body: JSON.stringify({ codigo }),
+        });
+
+        if (res.status === 401) {
+          localStorage.removeItem('qr_auth_token');
+          localStorage.removeItem('qr_auth_user');
+          setState('form');
+          showError('Tu sesión expiró. Inicia sesión de nuevo.');
+          return;
+        }
+        if (!res.ok) {
+          showTvBanner('Código no válido o expirado. Genera uno nuevo en el televisor.');
+          return;
+        }
+
+        showTvBanner('✓ Televisor vinculado. Ya puedes usarlo.', true);
+        input.value = '';
+      } catch {
+        showTvBanner('Error de conexión. Inténtalo de nuevo.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Vincular televisor';
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const active = document.querySelector('.screen.active')?.id;
+      if (active === 'screen-form') {
+        if (document.getElementById('btn-submit').disabled) return;
+        submitForm();
+      } else if (active === 'screen-logged' && document.activeElement?.id === 'tv-code') {
+        if (document.getElementById('btn-link-tv').disabled) return;
+        linkTv();
+      }
+    });
+
+    const storedUser = JSON.parse(localStorage.getItem('qr_auth_user') || 'null');
+    if (localStorage.getItem('qr_auth_token') && storedUser) showLogged(storedUser);
+  </script>
+</body>
+</html>
